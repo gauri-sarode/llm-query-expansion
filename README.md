@@ -10,9 +10,13 @@ significantly outperforms the original query on MS MARCO dev, TREC DL
 2019/2020, and FiQA-2018. Unconditional (unselected) expansion, by
 contrast, is unreliable and net-harmful as a point estimate on all three.
 A lightweight retrieval-state utility selector (logistic regression on six
-features, no retriever fine-tuning or reinforcement learning) recovers a
-real but partial fraction of that headroom in-distribution, and transfers
-unevenly to held-out benchmarks -- positive on FiQA, negative on TREC DL.
+features, no retriever fine-tuning or reinforcement learning) ranks
+candidates better than a published gating baseline (AUROC 0.69 vs. 0.59),
+but in-distribution it recovers about a third of the headroom only when
+ground truth breaks ties among the candidates it accepts; acting on its
+own top prediction it does not beat the original query, and more
+expressive or calibrated selectors do not close this gap. Held out, it
+transfers unevenly -- positive on FiQA, negative on TREC DL.
 Quartile stratification by baseline retrieval strength, plus a robustness
 check under dense retrieval and a second LLM generator, characterize when
 and why the selection gap persists.
@@ -56,10 +60,22 @@ src/
   stratified_analysis.py / selector_quartile_msmarco.py -- quartile-stratification analysis
   bestofk_analysis.py          -- best-of-k oracle headroom curve
   calibration_diagnostic.py    -- selector predicted-probability distribution shift check
+  selector_family_analysis.py  -- LR vs calibrated LR / GBDT / random forest / MLP selectors,
+                                  upper-bound vs deployable headroom recovery (paper Table 7)
+  heldout_power_analysis.py    -- held-out bootstrap CIs, win/tie/loss, per-year splits,
+                                  minimum detectable effects (paper Section 7.5)
 
 results/  -- per-experiment CSVs (oracle_experiment.csv is the main MS MARCO run;
              trecdl_main_results.csv / fiqa_main_results.csv are held-out selector runs;
              finding3_fiqa_*.csv are the dense-retrieval/second-generator robustness runs)
+```
+
+The two camera-ready analyses read only cached files in `results/` (no
+LLM calls, no index needed):
+
+```bash
+python -m src.selector_family_analysis
+python -m src.heldout_power_analysis
 ```
 
 `data/` (BM25/dense indexes, raw corpora) is gitignored -- rebuild via
